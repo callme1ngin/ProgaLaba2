@@ -1,4 +1,5 @@
 ﻿using BusinessLogic;
+using DataAccess;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,50 +15,36 @@ namespace ProgaLaba1
 {
     public partial class Form1 : Form
     {
-        public Logic logic = new Logic();
+        public Logic logic;
         public Form1()
         {
             InitializeComponent();
-            logic.SetOnReload(() =>
-            {
 
-                if (InvokeRequired)
-                {
-                    BeginInvoke(new Action(() =>
-                    {
-                        UpdateStudentList();
-                        reload_gistogram();
-                    }));
-                }
-                else
-                {
-                    UpdateStudentList();
-                    reload_gistogram();
-                }
-            });
+            string connectionString = @"Data Source=(LocalDB)\MSSQLLocalDB;AttachDbFilename=D:\ProgaLabs\ProgaLaba2\DataAccess\StudentsDB.mdf;Integrated Security=True";
+            var repo = new DapperStudentRepository(connectionString);
+            var repo1 = new EfStudentRepository();
+            var service = new StudentService(repo, @"C:\ProgaLabs\updated.flag");
+            logic = new Logic(service, @"C:\ProgaLabs\updated.flag", UpdateStudentList);
+
             UpdateStudentList();
-            reload_gistogram();
         }
         public void UpdateStudentList()
         {
-            if (InvokeRequired)
+
+            if (dataGridView1.InvokeRequired)
             {
-                BeginInvoke(new Action(UpdateStudentList));
-                return;
+                dataGridView1.Invoke(new Action(UpdateStudentList));
             }
-            dataGridView1.SuspendLayout();
-            try
+            else
             {
+                var students = logic.GetList();
                 dataGridView1.Rows.Clear();
-                foreach (var student in logic.GetList())
-                {
-                    dataGridView1.Rows.Add(student.Item1, student.Item3, student.Item2, student.Item4);
-                }
+                foreach (var st in students)
+                    dataGridView1.Rows.Add(st.Item1, st.Item3, st.Item2, st.Item4);
+                reload_gistogram();
             }
-            finally
-            {
-                dataGridView1.ResumeLayout();
-            }
+
+
         }
 
         public void button1_Click(object sender, EventArgs e)
@@ -84,12 +71,10 @@ namespace ProgaLaba1
 
         public void button2_Click(object sender, EventArgs e)
         {
-            if (int.TryParse(textBox4.Text, out int id))
-                logic.DeleteStudent(id);
+            int id = Convert.ToInt32(textBox4.Text);
+            logic.DeleteStudent(id);
             UpdateStudentList();
-            reload_gistogram();
-            logic.GetList();
-            
+            reload_gistogram();            
         }
 
         public void chart1_Click(object sender, EventArgs e)
@@ -134,6 +119,33 @@ namespace ProgaLaba1
         private void label1_Click(object sender, EventArgs e)
         {
 
+        }
+
+        private void textBox1_TextChanged_1(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void dataGridView2_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
+        }
+
+        private void button1_Click_1(object sender, EventArgs e)
+        {
+            int id;
+            if (int.TryParse(textBox1.Text, out id))
+            {
+                var student = logic.GetById(id);
+                MessageBox.Show(student != null
+                    ? $"Id: {student.Id}\nИмя: {student.Name}\nСпециальность: {student.Speciality}\nГруппа: {student.Group}"
+                    : "Студент не найден!");
+            }
         }
     }
 }

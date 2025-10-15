@@ -12,104 +12,45 @@ using System.Threading;
 namespace BusinessLogic
 {
     public class Logic
-
     {
-        public int id = 0;
-        public List<Student> students { get; set; } = new List<Student>();
+        private StudentService service;
+        private FileSystemWatcher watcher;
 
-        private readonly string dataDir = @"D:\ProgaLabs\ProgaLaba1\BusinessLogic\bin\Debug";
-        private readonly string dataFile;
-        private System.IO.FileSystemWatcher watcher;
-        private Action onReload; 
-
-        
-
-        public Logic(string folder = null)
+        public Logic(StudentService service, string flagFilePath, Action reloadAction)
         {
-            Directory.CreateDirectory(dataDir);
-            dataFile = Path.Combine(dataDir, "students.json");
-
-            Load();
-
-            watcher = new FileSystemWatcher
+            this.service = service;
+            var folderPath = Path.GetDirectoryName(flagFilePath);
+            var fileName = Path.GetFileName(flagFilePath);
+            watcher = new FileSystemWatcher(folderPath, fileName)
             {
-                Path = dataDir,
-                Filter = Path.GetFileName(dataFile),
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName,
                 EnableRaisingEvents = true
             };
-            watcher.Changed += (_, __) => ReloadAndNotify();
+            watcher.Changed += (s, e) => reloadAction?.Invoke();
         }
-
-        public void SetOnReload(Action callback) => onReload = callback;
 
         public void AddStudent(string name, string speciality, string group)
         {
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(speciality) || string.IsNullOrWhiteSpace(group))
                 return;
-
-            students.Add(new Student { Name = name, Speciality = speciality, Group = group, Id = id });
-            id++;
-            Save();
+            var student = new Student { Name = name, Speciality = speciality, Group = group };
+            service.AddStudent(student);
         }
 
-        public void DeleteStudent(int sid)
+        public void DeleteStudent(int id)
         {
-            var st = students.FirstOrDefault(s => s.Id == sid);
-            if (st != null)
-            {
-                students.Remove(st);
-                Save();
-            }
+            service.RemoveStudent(id);
+        }
+
+        public Student GetById(int id)
+        {
+            return service.GetStudent(id);
         }
 
         public List<(string, string, string, int)> GetList()
-            => students.Select(x => (x.Name, x.Group, x.Speciality, x.Id)).ToList();
+            => service.GetAllStudents().Select(x => (x.Name, x.Group, x.Speciality, x.Id)).ToList();
 
-        public Dictionary<string, int> GetGistogram() 
-        { 
-            return students.GroupBy(s => s.Speciality).ToDictionary(g => g.Key, g => g.Count()); 
-        }
-
-        private void ReloadAndNotify()
-        {
-            Load();
-            onReload?.Invoke();
-        }
-
-        private void Load()
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                try
-                {
-                    if (!File.Exists(dataFile))
-                    {
-                        id = 0;
-                        students = new List<Student>();
-                        Save(); 
-                        return;
-                    }
-                    var json = File.ReadAllText(dataFile, Encoding.UTF8);
-                    var store = JsonSerializer.Deserialize<Store>(json);
-                    if (store != null)
-                    {
-                        id = store.nextId;
-                        students = store.students ?? new List<Student>();
-                    }
-                }
-                catch (IOException)
-                {
-                    System.Threading.Thread.Sleep(80); 
-                }
-            }
-        }
-
-        private void Save()
-        {
-            var store = new Store { nextId = id, students = students };
-            var json = JsonSerializer.Serialize(store, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(dataFile, json, Encoding.UTF8);
-        }
+        public Dictionary<string, int> GetGistogram()
+            => service.GetAllStudents().GroupBy(s => s.Speciality).ToDictionary(g => g.Key, g => g.Count());
     }
 }

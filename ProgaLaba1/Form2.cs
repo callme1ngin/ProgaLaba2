@@ -20,9 +20,9 @@ namespace ProgaLaba1
         }
 
         Form1 form1;
-        public void init(Form1 formMain)
+        public void init(Form1 mainFrom)
         {
-            this.form1 = formMain;
+            form1 = mainFrom;
         }
         private void button1_Click(object sender, EventArgs e)
         {

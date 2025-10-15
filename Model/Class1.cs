@@ -13,10 +13,4 @@ namespace Model
         public string Group { get; set; }
         public int Id { get; set; }
     }
-
-    public class Store
-    {
-        public int nextId { get; set; }
-        public List<Student> students { get; set; }
-    }
 }
